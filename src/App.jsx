@@ -8,6 +8,11 @@ const TAX_B = 0.420199; // ACF
 const PACKAGES_API_URL = process.env.REACT_APP_PACKAGES_API_URL ||
   "https://backend-nameless-sea-7435.fly.dev/api/packages";
 
+const PACKAGE_TAGS = [
+  "CMB01", "CMB02", "CMB03", "CMB04", "CMB05", "CBSUB",
+  "NWDP1", "NWDP2", "NWDP3", "NWDP4", "NWDP5",
+];
+
 function readAmount(value) {
   const amount = value?.$numberDecimal ?? value;
   if (typeof amount === "number") return Number.isFinite(amount) ? amount : null;
@@ -43,6 +48,7 @@ function App() {
 
   // ================= SEARCH STATE =================
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeTag, setActiveTag] = useState("");
 
   // ================= LEFT SIDE STATES =================
   const [packageCode, setPackageCode] = useState("");
@@ -88,6 +94,7 @@ function App() {
   }, [refreshVersion]);
 
   const filteredPackages = packages.filter((pkg) =>
+    (!activeTag || pkg.PKG.toUpperCase() === activeTag) &&
     Object.values(pkg).join(" ").toLowerCase().includes(searchTerm.trim().toLowerCase())
   );
   const selectedPackage = lookupCode && packages.find(
@@ -246,6 +253,22 @@ function App() {
         {/* SEARCH CARD */}
         <div className="calculator-card search-card">
           <h2>SEARCH DETAILS</h2>
+          <div className="package-tags" role="group" aria-label="Filter by package code">
+            {PACKAGE_TAGS.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className="package-tag"
+                aria-pressed={activeTag === code}
+                onClick={() => {
+                  setSearchTerm("");
+                  setActiveTag(activeTag === code ? "" : code);
+                }}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
           <button onClick={refreshPackages} disabled={loadStatus === "loading"}>
             Refresh packages
           </button>
@@ -264,7 +287,10 @@ function App() {
             type="text"
             placeholder="Search"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setActiveTag("");
+              setSearchTerm(e.target.value);
+            }}
             style={{ padding: "10px", width: "100%", marginBottom: "15px", fontSize: "16px" }}
           />
           <div style={{ overflowX: "auto" }}>

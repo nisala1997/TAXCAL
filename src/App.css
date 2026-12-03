@@ -280,3 +280,27 @@ button:hover:not(:disabled) {
   border-radius: 50%;
   background: #fff;
 }
+.package-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.package-tags .package-tag {
+  margin: 0;
+  padding: 7px 13px;
+  border: 1px solid #ca6973;
+  border-radius: 999px;
+  background: #fff0f1;
+  color: #891d2b;
+  font-size: .875rem;
+  transform: none;
+}
+
+.package-tags .package-tag:hover,
+.package-tags .package-tag[aria-pressed="true"] {
+  background: #a82436;
+  color: #fff;
+  transform: none;
+}
