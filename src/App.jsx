@@ -1,4 +1,3 @@
-import backgroundImg from "./image.png";
 import "./App.css";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
@@ -135,10 +134,11 @@ function App() {
 
   return (
     <div className="full-screen">
-      <div
-        className="background-image"
-        style={{ backgroundImage: `url(${backgroundImg})` }}
-      ></div>
+      <div className="background-image christmas-background" aria-hidden="true">
+        <div className="winter-treeline" />
+        <div className="snow-layer snow-layer-far" />
+        <div className="snow-layer snow-layer-near" />
+      </div>
 
       <div className="logo">NN.</div>
 
