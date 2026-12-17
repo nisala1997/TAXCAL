@@ -278,7 +278,8 @@ function App() {
                   <th>Available New Activation</th>
                   <th>ACF</th>
                   <th>BUCD</th>
-                  <th>Rental</th>
+                  <th>Rental (excl. tax)</th>
+                  <th>Rental (with tax)</th>
                   <th>Voice Rate M2M</th>
                   <th>Voice Rate M2O</th>
                   <th>SMS Rate M2O</th>
@@ -292,28 +293,32 @@ function App() {
                 </tr>
               </thead>
               <tbody>
-                {filteredPackages.map((pkg) => (
-                  <tr key={pkg._id?.$oid ?? pkg._id ?? pkg.PKG}>
-                    <td>{pkg.PKG}</td>
-                    <td>{pkg.Decision}</td>
-                    <td>{pkg.Type}</td>
-                    <td>{pkg.TRC_Approval}</td>
-                    <td>{pkg.Available_New_Activation}</td>
-                    <td>{pkg.ACF}</td>
-                    <td>{pkg.BUCD}</td>
-                    <td>{pkg.Rental}</td>
-                    <td>{pkg.Voice_Rate_M2M}</td>
-                    <td>{pkg.Voice_Rate_M2O}</td>
-                    <td>{pkg.SMS_Rate_M2O}</td>
-                    <td>{pkg.MMS_Rate}</td>
-                    <td>{pkg.Data_Rate}</td>
-                    <td>{pkg.Free_Voice_Bundle}</td>
-                    <td>{pkg.Free_SMS_Bundle}</td>
-                    <td>{pkg.Free_Dta_Bundle}</td>
-                    <td>{pkg.PCRF}</td>
-                    <td>{pkg.Deposit}</td>
-                  </tr>
-                ))}
+                {filteredPackages.map((pkg) => {
+                  const totals = calculatePackage(pkg);
+                  return (
+                    <tr key={pkg._id?.$oid ?? pkg._id ?? pkg.PKG}>
+                      <td>{pkg.PKG}</td>
+                      <td>{pkg.Decision}</td>
+                      <td>{pkg.Type}</td>
+                      <td>{pkg.TRC_Approval}</td>
+                      <td>{pkg.Available_New_Activation}</td>
+                      <td>{pkg.ACF}</td>
+                      <td>{pkg.BUCD}</td>
+                      <td>{(totals?.withoutTax ?? pkg.Rental)?.toFixed(2) ?? "—"}</td>
+                      <td>{totals?.withTax.toFixed(2) ?? "—"}</td>
+                      <td>{pkg.Voice_Rate_M2M}</td>
+                      <td>{pkg.Voice_Rate_M2O}</td>
+                      <td>{pkg.SMS_Rate_M2O}</td>
+                      <td>{pkg.MMS_Rate}</td>
+                      <td>{pkg.Data_Rate}</td>
+                      <td>{pkg.Free_Voice_Bundle}</td>
+                      <td>{pkg.Free_SMS_Bundle}</td>
+                      <td>{pkg.Free_Dta_Bundle}</td>
+                      <td>{pkg.PCRF}</td>
+                      <td>{pkg.Deposit}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
