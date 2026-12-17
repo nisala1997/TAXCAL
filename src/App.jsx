@@ -1,6 +1,7 @@
 import "./App.css";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { addOnPackages } from "./addOnPackages";
 
 const TAX_A = 0.234956; // BUCD
 const TAX_B = 0.420199; // ACF
@@ -57,6 +58,45 @@ function displayValue(value, numberFormat) {
   return "—";
 }
 
+const addOnColumns = [
+  ["code", "Package Code"],
+  ["data", "Anytime Data Bundle"],
+  ["voice", "Voice Bundle"],
+  ["sms", "SMS Bundle"],
+  ["apps", "Special Apps"],
+  ["acf", "ACF (Rs.)", rentalFormat],
+  ["bucd", "BUCD (Rs.)", rentalFormat],
+  ["withoutTax", "Price Without Tax (Rs.)", rentalFormat],
+  ["withTax", "Price With Tax (Rs.)", rentalFormat],
+  ["validity", "Validity"],
+  ["availableAs", "Available As"],
+];
+
+function AddOnTable({ searchTerm }) {
+  const query = searchTerm.trim().toLowerCase();
+  const rows = addOnPackages.filter((pkg) => pkg.code.toLowerCase().includes(query));
+  if (!rows.length) return <p role="status">No matching add-ons.</p>;
+
+  return (
+    <div className="package-table-scroll">
+      <table className="addon-table">
+        <thead>
+          <tr>{addOnColumns.map(([key, label]) => <th key={key} scope="col">{label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((pkg) => (
+            <tr key={pkg.code}>
+              {addOnColumns.map(([key, , format]) => (
+                <td key={key}>{displayValue(key === "availableAs" ? "Add-Ons" : pkg[key], format)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function App() {
   // ================= BACKEND DATA =================
   const [packages, setPackages] = useState([]);
@@ -65,6 +105,7 @@ function App() {
 
   // ================= SEARCH STATE =================
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchTab, setSearchTab] = useState("base");
 
   // ================= LEFT SIDE STATES =================
   const [packageCode, setPackageCode] = useState("");
@@ -268,81 +309,111 @@ function App() {
         {/* SEARCH CARD */}
         <div className="calculator-card search-card">
           <h2>SEARCH DETAILS</h2>
-          <button onClick={refreshPackages} disabled={loadStatus === "loading"}>
-            Refresh packages
-          </button>
-          {loadStatus === "loading" && <p role="status">Loading packages…</p>}
-          {loadStatus === "error" && (
-            <p role="alert">
-              {packages.length
-                ? "Could not refresh packages. Showing the last loaded data."
-                : "Could not load packages. Try refreshing."}
-            </p>
-          )}
-          {loadStatus === "ready" && filteredPackages.length === 0 && (
-            <p role="status">{packages.length ? "No matching packages." : "No packages available."}</p>
-          )}
+          <div className="package-tabs" role="tablist" aria-label="Package categories">
+            {[["base", "Base Packages"], ["addons", "Add-ons"]].map(([tab, label]) => (
+              <button
+                key={tab}
+                id={`package-tab-${tab}`}
+                type="button"
+                role="tab"
+                tabIndex={searchTab === tab ? 0 : -1}
+                aria-selected={searchTab === tab}
+                aria-controls={`package-panel-${tab}`}
+                onClick={() => setSearchTab(tab)}
+                onKeyDown={(event) => {
+                  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                  event.preventDefault();
+                  const next = event.key === "Home" ? "base" : event.key === "End" ? "addons" :
+                    tab === "base" ? "addons" : "base";
+                  setSearchTab(next);
+                  document.getElementById(`package-tab-${next}`).focus();
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <input
-            type="text"
-            placeholder="Search"
+            type="search"
+            aria-label="Search packages"
+            placeholder="Search packages"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{ padding: "10px", width: "100%", marginBottom: "15px", fontSize: "16px" }}
           />
-          <div style={{ overflowX: "auto" }}>
-            <table border="1" cellPadding="6" cellSpacing="0" style={{ width: "100%", fontSize: "14px" }}>
-              <thead>
-                <tr>
-                  <th>PKG</th>
-                  <th>Decision</th>
-                  <th>Type</th>
-                  <th>TRC Approval</th>
-                  <th>Available New Activation</th>
-                  <th>ACF</th>
-                  <th>BUCD</th>
-                  <th>Rental (excl. tax)</th>
-                  <th>Rental (with tax)</th>
-                  <th>Voice Rate M2M</th>
-                  <th>Voice Rate M2O</th>
-                  <th>SMS Rate M2O</th>
-                  <th>MMS Rate</th>
-                  <th>Data Rate</th>
-                  <th>Free Voice Bundle</th>
-                  <th>Free SMS Bundle</th>
-                  <th>Free Data Bundle</th>
-                  <th>PCRF</th>
-                  <th>Deposit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredPackages.map((pkg) => {
-                  const totals = calculatePackage(pkg);
-                  return (
-                    <tr key={pkg._id?.$oid ?? pkg._id ?? pkg.PKG}>
-                      <td>{displayValue(pkg.PKG)}</td>
-                      <td>{displayValue(pkg.Decision)}</td>
-                      <td>{displayValue(pkg.Type)}</td>
-                      <td>{displayValue(pkg.TRC_Approval)}</td>
-                      <td>{displayValue(pkg.Available_New_Activation)}</td>
-                      <td>{displayValue(pkg.ACF, rentalFormat)}</td>
-                      <td>{displayValue(pkg.BUCD, rentalFormat)}</td>
-                      <td>{displayValue(totals?.withoutTax ?? pkg.Rental, rentalFormat)}</td>
-                      <td>{displayValue(totals?.withTax, rentalFormat)}</td>
-                      <td>{displayValue(pkg.Voice_Rate_M2M, rateFormat)}</td>
-                      <td>{displayValue(pkg.Voice_Rate_M2O, rateFormat)}</td>
-                      <td>{displayValue(pkg.SMS_Rate_M2O, rateFormat)}</td>
-                      <td>{displayValue(pkg.MMS_Rate, rateFormat)}</td>
-                      <td>{displayValue(pkg.Data_Rate, rateFormat)}</td>
-                      <td>{displayValue(pkg.Free_Voice_Bundle)}</td>
-                      <td>{displayValue(pkg.Free_SMS_Bundle)}</td>
-                      <td>{displayValue(pkg.Free_Dta_Bundle)}</td>
-                      <td>{displayValue(pkg.PCRF)}</td>
-                      <td>{displayValue(pkg.Deposit, rentalFormat)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div id="package-panel-base" role="tabpanel" aria-labelledby="package-tab-base" hidden={searchTab !== "base"}>
+            <button onClick={refreshPackages} disabled={loadStatus === "loading"}>
+              Refresh packages
+            </button>
+            {loadStatus === "loading" && <p role="status">Loading packages…</p>}
+            {loadStatus === "error" && (
+              <p role="alert">
+                {packages.length
+                  ? "Could not refresh packages. Showing the last loaded data."
+                  : "Could not load packages. Try refreshing."}
+              </p>
+            )}
+            {loadStatus === "ready" && filteredPackages.length === 0 && (
+              <p role="status">{packages.length ? "No matching packages." : "No packages available."}</p>
+            )}
+            <div style={{ overflowX: "auto" }}>
+              <table border="1" cellPadding="6" cellSpacing="0" style={{ width: "100%", fontSize: "14px" }}>
+                <thead>
+                  <tr>
+                    <th>PKG</th>
+                    <th>Decision</th>
+                    <th>Type</th>
+                    <th>TRC Approval</th>
+                    <th>Available New Activation</th>
+                    <th>ACF</th>
+                    <th>BUCD</th>
+                    <th>Rental (excl. tax)</th>
+                    <th>Rental (with tax)</th>
+                    <th>Voice Rate M2M</th>
+                    <th>Voice Rate M2O</th>
+                    <th>SMS Rate M2O</th>
+                    <th>MMS Rate</th>
+                    <th>Data Rate</th>
+                    <th>Free Voice Bundle</th>
+                    <th>Free SMS Bundle</th>
+                    <th>Free Data Bundle</th>
+                    <th>PCRF</th>
+                    <th>Deposit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPackages.map((pkg) => {
+                    const totals = calculatePackage(pkg);
+                    return (
+                      <tr key={pkg._id?.$oid ?? pkg._id ?? pkg.PKG}>
+                        <td>{displayValue(pkg.PKG)}</td>
+                        <td>{displayValue(pkg.Decision)}</td>
+                        <td>{displayValue(pkg.Type)}</td>
+                        <td>{displayValue(pkg.TRC_Approval)}</td>
+                        <td>{displayValue(pkg.Available_New_Activation)}</td>
+                        <td>{displayValue(pkg.ACF, rentalFormat)}</td>
+                        <td>{displayValue(pkg.BUCD, rentalFormat)}</td>
+                        <td>{displayValue(totals?.withoutTax ?? pkg.Rental, rentalFormat)}</td>
+                        <td>{displayValue(totals?.withTax, rentalFormat)}</td>
+                        <td>{displayValue(pkg.Voice_Rate_M2M, rateFormat)}</td>
+                        <td>{displayValue(pkg.Voice_Rate_M2O, rateFormat)}</td>
+                        <td>{displayValue(pkg.SMS_Rate_M2O, rateFormat)}</td>
+                        <td>{displayValue(pkg.MMS_Rate, rateFormat)}</td>
+                        <td>{displayValue(pkg.Data_Rate, rateFormat)}</td>
+                        <td>{displayValue(pkg.Free_Voice_Bundle)}</td>
+                        <td>{displayValue(pkg.Free_SMS_Bundle)}</td>
+                        <td>{displayValue(pkg.Free_Dta_Bundle)}</td>
+                        <td>{displayValue(pkg.PCRF)}</td>
+                        <td>{displayValue(pkg.Deposit, rentalFormat)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div id="package-panel-addons" role="tabpanel" aria-labelledby="package-tab-addons" hidden={searchTab !== "addons"}>
+            <AddOnTable searchTerm={searchTerm} />
           </div>
         </div>
       </div>

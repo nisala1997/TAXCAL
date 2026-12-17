@@ -1,8 +1,28 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import axios from 'axios';
 import App from './App';
 
 jest.mock('axios', () => ({ get: jest.fn() }));
+
+test('searches the selected catalog and preserves the supplied add-on price', async () => {
+  axios.get.mockResolvedValueOnce({ data: [{ PKG: 'NFLIX', ACF: 0, BUCD: 1798 }] });
+  render(<App />);
+  expect(await screen.findByRole('cell', { name: 'NFLIX' })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'Base Packages' })).toHaveAttribute('aria-selected', 'true');
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Add-ons' }));
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search packages' }), {
+    target: { value: ' nflix ' },
+  });
+  const panel = screen.getByRole('tabpanel', { name: 'Add-ons' });
+  expect(within(panel).getByRole('cell', { name: '2,221.77' })).toBeInTheDocument();
+  expect(within(panel).getAllByRole('row')).toHaveLength(2);
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search packages' }), {
+    target: { value: 'missing-code' },
+  });
+  expect(within(panel).getByRole('status')).toHaveTextContent('No matching add-ons.');
+});
 
 test('refreshes both Search and the selected Lookup from the package API', async () => {
   axios.get

@@ -253,6 +253,43 @@ button:hover:not(:disabled) {
 .search-card tr:nth-child(even) td {
   background: #edf5fb;
 }
+
+.package-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.package-tabs [role="tab"] {
+  width: auto;
+  margin: 0;
+}
+
+.package-tabs [aria-selected="false"] {
+  background: #e7edf4;
+  color: #20354d;
+}
+
+.package-table-scroll {
+  overflow-x: auto;
+}
+
+.addon-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.addon-table :is(th, td) {
+  border: 1px solid #b8c4d0;
+  padding: 6px;
+}
+
+.addon-table td:nth-child(n+6):nth-child(-n+9) {
+  white-space: nowrap;
+}
 .logo::before,
 .logo::after {
   position: absolute;
