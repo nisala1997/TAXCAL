@@ -35,6 +35,28 @@ function calculatePackage(pkg) {
   return { bucd, acf, withoutTax, withTax, taxValue: withTax - withoutTax };
 }
 
+const rentalFormat = new Intl.NumberFormat("en-LK", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const rateFormat = new Intl.NumberFormat("en-LK", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 20,
+});
+
+function displayValue(value, numberFormat) {
+  const scalar = value?.$numberDecimal ?? value?.$numberLong ??
+    value?.$numberInt ?? value?.$numberDouble ?? value;
+  if (numberFormat) {
+    const amount = readAmount(scalar);
+    if (amount !== null) return numberFormat.format(amount);
+  }
+  if (typeof scalar === "boolean") return scalar ? "Yes" : "No";
+  if (typeof scalar === "number" && Number.isFinite(scalar)) return String(scalar);
+  if (typeof scalar === "string" && scalar.trim()) return scalar.trim();
+  return "—";
+}
+
 function App() {
   // ================= BACKEND DATA =================
   const [packages, setPackages] = useState([]);
@@ -297,25 +319,25 @@ function App() {
                   const totals = calculatePackage(pkg);
                   return (
                     <tr key={pkg._id?.$oid ?? pkg._id ?? pkg.PKG}>
-                      <td>{pkg.PKG}</td>
-                      <td>{pkg.Decision}</td>
-                      <td>{pkg.Type}</td>
-                      <td>{pkg.TRC_Approval}</td>
-                      <td>{pkg.Available_New_Activation}</td>
-                      <td>{pkg.ACF}</td>
-                      <td>{pkg.BUCD}</td>
-                      <td>{(totals?.withoutTax ?? pkg.Rental)?.toFixed(2) ?? "—"}</td>
-                      <td>{totals?.withTax.toFixed(2) ?? "—"}</td>
-                      <td>{pkg.Voice_Rate_M2M}</td>
-                      <td>{pkg.Voice_Rate_M2O}</td>
-                      <td>{pkg.SMS_Rate_M2O}</td>
-                      <td>{pkg.MMS_Rate}</td>
-                      <td>{pkg.Data_Rate}</td>
-                      <td>{pkg.Free_Voice_Bundle}</td>
-                      <td>{pkg.Free_SMS_Bundle}</td>
-                      <td>{pkg.Free_Dta_Bundle}</td>
-                      <td>{pkg.PCRF}</td>
-                      <td>{pkg.Deposit}</td>
+                      <td>{displayValue(pkg.PKG)}</td>
+                      <td>{displayValue(pkg.Decision)}</td>
+                      <td>{displayValue(pkg.Type)}</td>
+                      <td>{displayValue(pkg.TRC_Approval)}</td>
+                      <td>{displayValue(pkg.Available_New_Activation)}</td>
+                      <td>{displayValue(pkg.ACF, rentalFormat)}</td>
+                      <td>{displayValue(pkg.BUCD, rentalFormat)}</td>
+                      <td>{displayValue(totals?.withoutTax ?? pkg.Rental, rentalFormat)}</td>
+                      <td>{displayValue(totals?.withTax, rentalFormat)}</td>
+                      <td>{displayValue(pkg.Voice_Rate_M2M, rateFormat)}</td>
+                      <td>{displayValue(pkg.Voice_Rate_M2O, rateFormat)}</td>
+                      <td>{displayValue(pkg.SMS_Rate_M2O, rateFormat)}</td>
+                      <td>{displayValue(pkg.MMS_Rate, rateFormat)}</td>
+                      <td>{displayValue(pkg.Data_Rate, rateFormat)}</td>
+                      <td>{displayValue(pkg.Free_Voice_Bundle)}</td>
+                      <td>{displayValue(pkg.Free_SMS_Bundle)}</td>
+                      <td>{displayValue(pkg.Free_Dta_Bundle)}</td>
+                      <td>{displayValue(pkg.PCRF)}</td>
+                      <td>{displayValue(pkg.Deposit, rentalFormat)}</td>
                     </tr>
                   );
                 })}
